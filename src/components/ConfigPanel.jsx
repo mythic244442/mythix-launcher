@@ -258,7 +258,7 @@ export default function ConfigPanel({ game, onSave, onClose, onRemove, onLaunch,
                 <option value="on">Force ON — run inside runtime container</option>
                 <option value="off">Force OFF — launch directly on host</option>
               </select>
-              <p className="form-hint">Sniper-built tools skip the container automatically.</p>
+              <p className="form-hint">Containers/Runtimes can be downloaded and installed in the compatibility tools tab.</p>
             </div>
             {cfg.use_runtime !== false && (
             <div className="form-group">
@@ -270,7 +270,7 @@ export default function ConfigPanel({ game, onSave, onClose, onRemove, onLaunch,
                   <option key={rv.value} value={rv.value}>{rv.label}</option>
                 )}
               </select>
-              <p className="form-hint">Which SLR container to wrap the game in. Most tools use Sniper.</p>
+              <p className="form-hint">Which SLR container to wrap the game in.</p>
             </div>
             )}
           </div>

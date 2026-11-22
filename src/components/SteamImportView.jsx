@@ -3,7 +3,7 @@
 //  • Prefix — bring in a copy of Steam's prefix. Adds the game if it isn't in the
 //    library yet (launching the game exe directly), or gives the existing entry
 //    Steam's prefix.
-//  • Loader — build a mythix-loader profile and launch the game from where it's
+//  • Loader — build a loader profile and launch the game from where it's
 //    installed. Never touches prefixes: an existing entry keeps its own, a new one
 //    gets a fresh prefix.
 
@@ -111,7 +111,7 @@ export default function SteamImportView({ toast, onRefreshLibrary }) {
       inLibrary ? `${game.name} now uses a copy of Steam's prefix` : `Imported ${game.name}`);
   }
 
-  // Loader: build (or rebuild) the mythix-loader profile and launch through it.
+  // Loader: build (or rebuild) the loader profile and launch through it.
   // The game keeps whatever prefix it has; a new entry gets a fresh one.
   function handleLoaderImport(game) {
     const okMsg = game.uses_loader ? `Rebuilt ${game.name}'s loader profile`
@@ -150,7 +150,7 @@ export default function SteamImportView({ toast, onRefreshLibrary }) {
             onChange={(e) => setSearch(e.target.value)} />
         </div>
         <button className="btn btn--primary btn--sm" onClick={() => setShowCustom(true)}
-          title="Add a game from any folder — build a mythix-loader profile for a Steam game, or import a non-Steam game">
+          title="Add a game from any folder — build a loader profile for a Steam game, or import a non-Steam game">
           ＋ From folder
         </button>
         <button className="btn btn--secondary btn--sm" onClick={scan} disabled={loading}>
@@ -187,7 +187,7 @@ export default function SteamImportView({ toast, onRefreshLibrary }) {
         background:"var(--bg-1)", fontSize:11, color:"var(--text-3)", lineHeight:1.5,
       }}>
         <strong style={{ color:"var(--sky)" }}>Import</strong> brings in a copy of Steam's prefix and launches the game's own exe ·{" "}
-        <strong style={{ color:"var(--lime)" }}>Loader</strong> builds a mythix-loader profile and launches the game in place, keeping its prefix ·{" "}
+        <strong style={{ color:"var(--lime)" }}>Loader</strong> builds a loader profile and launches the game in place, keeping its prefix ·{" "}
         <strong style={{ color:"var(--text-2)" }}>＋ From folder</strong> does the same for a game anywhere on disk
       </div>
 
@@ -254,10 +254,10 @@ export default function SteamImportView({ toast, onRefreshLibrary }) {
               const loaderLabel = busy && importing.kind === "loader" ? "Building…"
                 : viaLoader ? "Rebuild loader" : "Loader";
               const loaderTitle = viaLoader
-                ? "Rebuild this game's mythix-loader profile"
+                ? "Rebuild this game's loader profile"
                 : inLibrary
-                  ? "Launch this game through a mythix-loader profile — keeps its prefix"
-                  : "Make a mythix-loader profile and add the game with a fresh prefix — launches from where it's installed";
+                  ? "Launch this game through a loader profile — keeps its prefix"
+                  : "Make a loader profile and add the game with a fresh prefix — launches from where it's installed";
 
               return (
                 <div key={game.appid} style={{
@@ -310,7 +310,7 @@ export default function SteamImportView({ toast, onRefreshLibrary }) {
                     </button>
                   )}
 
-                  {/* Loader: profile in ~/.mythix/loader_profiles, launch in place */}
+                  {/* Loader: profile in ~/.tools/loader_profiles, launch in place */}
                   <button
                     className={`btn ${viaLoader ? "btn--ghost" : "btn--secondary"} btn--sm`}
                     onClick={() => handleLoaderImport(game)}

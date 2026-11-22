@@ -1,6 +1,6 @@
 // components/CustomImportModal.jsx
 // "Import from folder" — two ways in:
-//  • Steam game (loader): build a mythix-loader profile in ~/.mythix/loader_profiles/
+//  • Steam game (loader): build a loader profile in ~/.tools/loader_profiles/
 //    and add its stub to the library. The game launches from where it's installed,
 //    through the real steamclient (Steam must be running). Nothing is moved.
 //  • Other game: plain import for non-Steam games — detect the exe, pick a tool.
@@ -170,7 +170,7 @@ export default function CustomImportModal({ onImported, onClose, toast }) {
           </div>
           <p style={{ fontSize:11, color:"var(--text-3)", margin:"0 0 12px" }}>
             {mode === "loader"
-              ? "Makes a mythix-loader profile and launches the game right where it's installed, through your running Steam. Prefixes are left alone."
+              ? "Makes a loader profile and launches the game right where it's installed, through your running Steam. Prefixes are left alone."
               : "For non-Steam games: point at the exe and pick a compatibility tool."}
           </p>
 
@@ -250,7 +250,7 @@ export default function CustomImportModal({ onImported, onClose, toast }) {
   );
 }
 
-// What the loader will do, from a dry run of mythix-loader.
+// What the loader will do, from a dry run of loader.
 function LoaderPlanCard({ plan }) {
   const found = plan.appid && plan.appid !== "0";
   const opts = plan.launch_options || [];
