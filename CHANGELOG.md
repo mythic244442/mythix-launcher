@@ -9,6 +9,11 @@
 - The container hint in the game config points to the Compatibility Tools tab
   for downloading and installing containers and runtimes.
 
+### Security
+
+- The Content Security Policy no longer allows `unsafe-eval`; nothing in the
+  launcher uses `eval`.
+
 ## 1.1.4 — 2026-10-26
 
 ### Neutron diagnostics in Compat Tools
