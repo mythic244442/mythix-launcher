@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.5 — 2026-12-08
+
+### Loader wording
+
+- The import views, the custom-folder import and their tooltips now say
+  **loader profile** instead of **mythix-loader profile**.
+- The container hint in the game config points to the Compatibility Tools tab
+  for downloading and installing containers and runtimes.
+
 ## 1.1.4 — 2026-10-26
 
 ### Neutron diagnostics in Compat Tools
