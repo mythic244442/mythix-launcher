@@ -37,7 +37,7 @@
 
 A native Linux game launcher for Wine, Proton, and Neutron compatibility tools. Built with Tauri v2 + React. Designed for gamers who want full control over how their Windows games run on Linux - without the walled garden.
 
-Mythix ships with first-class support for Mythix's new compatibility tool for gaming on Linux called [Neutron](https://github.com/mythix-org/mythix-build), but works with any Proton, GE-Proton, or standalone Wine build.
+Mythix ships with first-class support for Mythix's new compatibility tool for gaming on Linux called [Neutron](https://github.com/mythic244442/mythix-build), but works with any Proton, GE-Proton, or standalone Wine build.
 
 ---
 
@@ -105,12 +105,24 @@ Mythix ships with first-class support for Mythix's new compatibility tool for ga
   sudo pacman -S webkit2gtk-4.1 libayatana-appindicator librsvg
   ```
 
-### Install & Run
+### Download a release
+
+Grab the AppImage or `.deb` from the [Releases page](https://github.com/mythic244442/mythix-launcher/releases/latest). The AppImage updates itself when a new release is out.
+
+```bash
+chmod +x Mythix_*_amd64.AppImage
+./Mythix_*_amd64.AppImage
+# or
+sudo apt install ./Mythix_*_amd64.deb
+```
+
+### Build from source
 #### First, download the git repository and navigate to the directory it downloaded to in your files:
 ```bash
-git clone https://github.com/mythix/mythix-launcher.git
+git clone https://github.com/mythic244442/mythix-launcher.git
 cd mythix-launcher
 ```
+#### Building needs the MinGW-w64 cross compilers for the loader stubs (`sudo apt install gcc-mingw-w64` or `sudo pacman -S mingw-w64-gcc`). The build compiles them for you the first time; `npm run build:loader` rebuilds them by hand.
 #### Then install the node packages and run in dev mode:
 ```bash
 npm install
@@ -151,20 +163,6 @@ On-screen keyboard (A on any text field):
 - **X** backspace, **Y** space, **LB/RB** move the cursor
 - **LT** shift, **RT** caps lock, **Start** done, **B** close
 - Physical keyboard and mouse keep working while it's open
-
-Quick Settings overlay (press X on a game):
-- **Left/Right** on Tool or Runtime fields cycles through options
-- **D-pad** navigates between fields and env toggles
-- **A** toggles env variables or activates Save / Save & Launch
-- **B** closes the overlay
-
---------|--------|
-| **A** | Launch game / Confirm |
-| **B** | Back / Close panel |
-| **X** | Quick Settings (no game running) / Stop game (game running) |
-| **Y** | Stop game (game running) |
-| **D-pad / Left Stick** | Navigate library grid and menus |
-| **Guide / Home** | Hide / Show launcher |
 
 Quick Settings overlay (press X on a game):
 - **Left/Right** on Tool or Runtime fields cycles through options
@@ -270,15 +268,14 @@ The launch debug dump has a **Runtime Library Bridge** section listing what was 
 
 ---
 
-## Bundled Compatibility Tools
+## Neutron builds
 
-Mythix Launcher release ships with:
+Mythix Launcher doesn't bundle a compatibility tool. Open **Compat Tools → Neutron downloads** to install Mythix Neutron builds straight from [Mythix Build's releases](https://github.com/mythic244442/mythix-build/releases):
 
-- **Neutron** — A full compatibility tool home-baked and built by Mythix. It includes DXVK, VKD3D-Proton, and the Neutron launch script with FSR, GameMode, Gamescope, anti-cheat runtime, and async shader support. The build included is Mythix-Neutron-11.19-4 and is the latest version.
-
+- **Neutron** — A full compatibility tool home-baked and built by Mythix. It includes DXVK, VKD3D-Proton, and the Neutron launch script with FSR, GameMode, Gamescope, anti-cheat runtime, and async shader support.
 - **Mythix Wine** — A custom Neutron using a Wine built against Valve's Bleeding Edge Wine tree with patches applied from Wine HQ's staging patches and both GE and TkG patches as well as our own fixups, tweaks, and patches from Mythix. It is a Wine 11 build with ntsync and is our most experimental version so far.
 
-Install it to `~/.steam/root/compatibilitytools.d`, `~/.steam/steam/compatibilitytools.d`, or any directory you like. If you don't use Steam, set a **Custom tools directory** in Settings and point it to wherever you keep your compatibility tools. The launcher auto-detects them on startup.
+Downloads land in `~/.steam/root/compatibilitytools.d` (or your **Custom tools directory**). Any game can be pinned to one build in its config, and the launcher warns you when a pinned build is missing. Proton, GE-Proton and standalone Wine builds you install yourself are picked up on startup too.
 
 ---
 
