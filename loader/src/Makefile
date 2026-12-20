@@ -1,6 +1,6 @@
 CC64 = x86_64-w64-mingw32-gcc
 CC32 = i686-w64-mingw32-gcc
-CFLAGS = -O2 -Wall -Wextra -municode
+CFLAGS = -O2 -Wall -Wextra -municode -D_WIN32_WINNT=0x0601
 LDFLAGS = -s
 OUT = ..
 
