@@ -14,6 +14,7 @@ import OptionPicker from "./components/OptionPicker.jsx";
 import { useLibrary } from "./hooks/useLibrary.js";
 import { useRuntime, DEFAULT_VARIANT } from "./hooks/useRuntime.js";
 import { useToast } from "./hooks/useToast.js";
+import UpdateBanner from "./components/UpdateBanner.jsx";
 import { useMaximized } from "./hooks/useMaximized.js";
 import { useControllerNav } from "./hooks/useControllerNav.js";
 import { api } from "./tauri.js";
@@ -93,6 +94,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <TitleBar maximized={maximized} active={view} onNavigate={setView} runningGame={runningGame} onKillGame={handleKillGame} controllerActive={controllerActive} controllerType={controllerType} />
+      <UpdateBanner />
       {showSetup ? (
         <RuntimeSetup
           progress={runtime.progress}

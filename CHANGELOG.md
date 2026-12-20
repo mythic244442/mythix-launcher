@@ -7,6 +7,8 @@
 - Every tagged version builds an **AppImage** and a **.deb** on GitHub.
 - The loader stubs are built from source; no prebuilt .exe files in the repo.
 - CI builds the frontend and runs the Rust and loader tests on every push.
+- **Self-updates**: the AppImage checks for a new signed release at startup
+  and offers to update and restart.
 
 ### Neutron builds, built in
 
