@@ -110,10 +110,10 @@ Mythix ships with first-class support for Mythix's new compatibility tool for ga
 Grab the AppImage or `.deb` from the [Releases page](https://github.com/mythic244442/mythix-launcher/releases/latest). The AppImage updates itself when a new release is out.
 
 ```bash
-chmod +x Mythix_*_amd64.AppImage
-./Mythix_*_amd64.AppImage
+chmod +x mythix_*_amd64.AppImage
+./mythix_*_amd64.AppImage
 # or
-sudo apt install ./Mythix_*_amd64.deb
+sudo apt install ./mythix_*_amd64.deb
 ```
 
 ### Build from source

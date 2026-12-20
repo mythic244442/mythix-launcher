@@ -38,8 +38,7 @@
     "icon": [
       "icons/icon.png"
     ],
-    "targets": "all",
-    "createUpdaterArtifacts": true
+    "targets": "all"
   },
   "identifier": "dev.mythix.launcher",
   "plugins": {
