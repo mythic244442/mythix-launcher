@@ -34,6 +34,8 @@
 - Page headers wrap onto a second row in narrow windows, so the import
   page's Rescan button is no longer cut off.
 - Settings shows the launcher's version, for bug reports.
+- The AppImage loads GIO modules only from itself, so newer distros' gvfs no
+  longer fails with `undefined symbol: g_task_set_static_name`.
 
 ### Docs
 
