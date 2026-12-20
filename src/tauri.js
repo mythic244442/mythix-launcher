@@ -41,6 +41,8 @@ export const api = {
   importCustomGame:  (args)                          => generateInvoke("import_custom_game", args),
   previewLoaderImport: (installPath, appid)          => generateInvoke("preview_loader_import", { installPath, appid: appid || null }),
   importLoaderGame:  (args)                          => generateInvoke("import_loader_game", args),
+  scanHeroic:        ()                              => generateInvoke("scan_heroic"),
+  importHeroicGame:  (game, protonPath)              => generateInvoke("import_heroic_game", { game, protonPath }),
   findExe:           (installPath)                   => generateInvoke("find_exe", { installPath }),
   locateSaves:       (gameId, copy = false)          => generateInvoke("locate_saves", { gameId, copy }),
   openSavesFolder:   (gameId)                        => generateInvoke("open_saves_folder", { gameId }),

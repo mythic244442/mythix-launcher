@@ -23,6 +23,9 @@
 - **Collections**: tag games (Racing, Co-op, Backlog…) in their config and
   filter the library by collection.
 - Play sessions now record when a game was last played.
+- **Import from Heroic**: add the Windows games you installed through Heroic
+  (GOG, Epic, Amazon) with their exe found for you. A Proton-style Heroic
+  prefix is kept, so saves and settings come along. Native and Flatpak Heroic.
 
 ### Docs
 

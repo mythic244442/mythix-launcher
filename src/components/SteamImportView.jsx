@@ -11,6 +11,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { api } from "../tauri.js";
 import CustomImportModal from "./CustomImportModal.jsx";
+import HeroicImportModal from "./HeroicImportModal.jsx";
 
 function formatSize(bytes) {
   if (!bytes || bytes <= 0) return "—";
@@ -50,6 +51,7 @@ export default function SteamImportView({ toast, onRefreshLibrary }) {
   const [compatTools, setTools]   = useState([]);
   const [selectedTool, setTool]   = useState("");
   const [showCustom, setShowCustom] = useState(false); // custom-folder import modal
+  const [showHeroic, setShowHeroic] = useState(false); // Heroic (GOG/Epic/Amazon) import modal
 
   async function scan() {
     setLoading(true);
@@ -152,6 +154,10 @@ export default function SteamImportView({ toast, onRefreshLibrary }) {
         <button className="btn btn--primary btn--sm" onClick={() => setShowCustom(true)}
           title="Add a game from any folder — build a loader profile for a Steam game, or import a non-Steam game">
           ＋ From folder
+        </button>
+        <button className="btn btn--secondary btn--sm" onClick={() => setShowHeroic(true)}
+          title="Add games installed through Heroic: GOG, Epic and Amazon">
+          ＋ From Heroic
         </button>
         <button className="btn btn--secondary btn--sm" onClick={scan} disabled={loading}>
           {loading ? "Scanning…" : "↻ Rescan"}
@@ -327,6 +333,13 @@ export default function SteamImportView({ toast, onRefreshLibrary }) {
         )}
       </div>
 
+      {showHeroic && (
+        <HeroicImportModal
+          toast={toast}
+          onClose={() => setShowHeroic(false)}
+          onImported={() => onRefreshLibrary?.()}
+        />
+      )}
       {showCustom && (
         <CustomImportModal
           toast={toast}

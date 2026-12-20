@@ -55,6 +55,86 @@ pub fn set_game_collections(game_id: String, collections: Vec<String>) -> Result
 }
 
 #[tauri::command]
+pub fn scan_heroic() -> Result<Vec<crate::heroic::HeroicGame>, String> {
+    let lib = game_library::load_library().map_err(|e| e.to_string())?;
+    Ok(crate::heroic::scan().into_iter().map(|mut g| {
+        g.in_library = lib.games.iter().any(|lg| {
+            g.exe.as_ref().map_or(false, |e| &lg.exe_path == e)
+                || lg.config.game_id == format!("{}-{}", g.store, g.app_name)
+        });
+        g.prefix_reusable = g.reusable_prefix().is_some();
+        g
+    }).collect())
+}
+
+#[tauri::command]
+pub async fn import_heroic_game(
+    game: crate::heroic::HeroicGame,
+    proton_path: Option<String>,
+) -> Result<Game, String> {
+    tokio::task::spawn_blocking(move || {
+        let install = game.install_path.to_string_lossy().into_owned();
+        let exe = game.exe.clone().filter(|e| e.is_file())
+            .or_else(|| steam_import::find_game_exe(&install).map(PathBuf::from))
+            .ok_or_else(|| format!("No .exe found for {} under {install}", game.title))?;
+
+        let settings = crate::settings::load_settings();
+        let id = uuid::Uuid::new_v4().to_string();
+        let game_id = format!("{}-{}", game.store, game.app_name);
+        let prefix_path = game.reusable_prefix().cloned().or_else(|| {
+            let short = id.replace('-', "")[..8].to_string();
+            if !settings.default_prefix_root.is_empty() {
+                Some(PathBuf::from(&settings.default_prefix_root).join(short))
+            } else {
+                crate::paths::default_prefix_dir(&short)
+            }
+        });
+        let proton = proton_path.filter(|p| !p.trim().is_empty()).map(PathBuf::from)
+            .or_else(|| (!settings.default_proton_path.is_empty())
+                .then(|| PathBuf::from(&settings.default_proton_path)));
+
+        let config = GameConfig {
+            prefix_path,
+            proton_path: proton,
+            store: game.store.clone(),
+            game_id,
+            env_overrides: std::collections::HashMap::new(),
+            launch_args: Vec::new(),
+            wrappers: Vec::new(),
+            proton_verb: settings.default_proton_verb.clone(),
+            prefix_type: game_library::PrefixType::Proton,
+            use_runtime: None,
+            runtime_variant: None,
+            pinned_build: None,
+        };
+
+        let mut lib = game_library::load_library().map_err(|e| e.to_string())?;
+        if lib.games.iter().any(|g| g.exe_path == exe) {
+            return Err(format!("{} is already in your library", game.title));
+        }
+        let new_game = Game {
+            id,
+            name: game.title.clone(),
+            exe_path: exe,
+            cover_art: None,
+            config,
+            added_at: format!("unix:{}", std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default().as_secs()),
+            playtime_secs: 0,
+            last_played: None,
+            collections: Vec::new(),
+            notes: String::new(),
+        };
+        lib.games.push(new_game.clone());
+        game_library::save_library(&lib).map_err(|e| e.to_string())?;
+        Ok(new_game)
+    })
+    .await
+    .map_err(|e| format!("Import thread panicked: {e}"))?
+}
+
+#[tauri::command]
 pub fn get_compat_tools() -> Vec<CompatTool> {
     scan_compat_tools()
 }

@@ -1,6 +1,7 @@
 pub mod commands;
 pub mod error;
 pub mod game_library;
+pub mod heroic;
 pub mod gamepad;
 pub mod input_config;
 pub mod launcher;
@@ -35,6 +36,7 @@ pub fn run() {
             launch_game, kill_game, dry_run_launch,
             setup_prefix,
             scan_steam, import_steam_game, import_custom_game, find_exe,
+            scan_heroic, import_heroic_game,
             preview_loader_import, import_loader_game,
             locate_saves, open_saves_folder,
             fetch_cover, import_cover, clear_cover,
