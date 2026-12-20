@@ -35,13 +35,15 @@ jobs:
 
       - run: npm ci
 
-      # The draft release's notes are this version's CHANGELOG section.
+      # The draft release's notes: RELEASE_NOTES.md when there is one,
+      # otherwise this version's CHANGELOG section.
       - name: Release notes
         id: notes
         run: |
           {
             echo 'body<<MYTHIX_NOTES_EOF'
-            awk '/^## /{n++; if (n==1) next} n==1' CHANGELOG.md
+            if [ -s RELEASE_NOTES.md ]; then cat RELEASE_NOTES.md
+            else awk '/^## /{n++; if (n==1) next} n==1' CHANGELOG.md; fi
             echo 'MYTHIX_NOTES_EOF'
           } >> "$GITHUB_OUTPUT"
 
