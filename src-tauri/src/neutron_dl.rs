@@ -3,8 +3,8 @@
 // Lists the Mythix Neutron builds published as GitHub releases (by default on
 // mythic244442/mythix-build) and installs one into a compatibilitytools.d dir.
 //
-// Release convention: each build is one archive asset (.tar.xz, .tar.gz or
-// .tar.zst) holding a single top-level tool folder. A checksum is optional but
+// Release convention: each build is one archive asset (.zip, .tar.xz, .tar.gz
+// or .tar.zst) holding a single top-level tool folder. A checksum is optional but
 // verified when present, either as `<asset>.sha256` or as a line in a
 // `SHA256SUMS` / `sha256sums.txt` asset.
 
@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Emitter};
 
 pub const DEFAULT_REPO: &str = "mythic244442/mythix-build";
-const ARCHIVE_EXTS: [&str; 3] = [".tar.xz", ".tar.gz", ".tar.zst"];
+const ARCHIVE_EXTS: [&str; 4] = [".zip", ".tar.xz", ".tar.gz", ".tar.zst"];
 
 // ── GitHub API shapes ─────────────────────────────────────────────────────────
 
@@ -233,6 +233,27 @@ fn single_top_dir(staging: &Path) -> Result<PathBuf, LauncherError> {
     }
 }
 
+/// Unpack a build archive into `staging`. Zips keep their Unix permissions and
+/// can't write outside `staging`; tarballs go through the system tar, which
+/// strips absolute paths and refuses `..` members.
+fn unpack(archive: &Path, staging: &Path, asset: &str) -> Result<(), LauncherError> {
+    if asset.ends_with(".zip") {
+        let file = fs::File::open(archive)?;
+        let mut zip = zip::ZipArchive::new(file).map_err(io)?;
+        zip.extract(staging).map_err(io)?;
+        return Ok(());
+    }
+    let status = std::process::Command::new("tar")
+        .arg("--no-same-owner")
+        .arg("-xf").arg(archive)
+        .arg("-C").arg(staging)
+        .status()?;
+    if !status.success() {
+        return Err(io(format!("tar couldn't unpack {asset}")));
+    }
+    Ok(())
+}
+
 pub async fn install_build(
     build: NeutronBuild,
     app: AppHandle,
@@ -306,24 +327,21 @@ pub async fn install_build(
     let staging = dest_root.join(format!(".mythix-unpack-{}", uuid::Uuid::new_v4()));
     fs::create_dir_all(&staging)?;
 
-    let result = (|| -> Result<PathBuf, LauncherError> {
-        let status = std::process::Command::new("tar")
-            .arg("--no-same-owner")
-            .arg("-xf").arg(&archive_path)
-            .arg("-C").arg(&staging)
-            .status()?;
-        if !status.success() {
-            return Err(io(format!("tar couldn't unpack {asset}")));
-        }
-        let top = single_top_dir(&staging)?;
-        let name = top.file_name().ok_or_else(|| io("Bad folder name"))?;
-        let dest = dest_root.join(name);
-        if dest.exists() {
-            return Err(io(format!("{} is already installed", dest.display())));
-        }
-        fs::rename(&top, &dest)?;
-        Ok(dest)
-    })();
+    let result = {
+        let (archive_path, staging, dest_root, asset) =
+            (archive_path.clone(), staging.clone(), dest_root.clone(), asset.clone());
+        tokio::task::spawn_blocking(move || {
+            unpack(&archive_path, &staging, &asset)?;
+            let top = single_top_dir(&staging)?;
+            let name = top.file_name().ok_or_else(|| io("Bad folder name"))?;
+            let dest = dest_root.join(name);
+            if dest.exists() {
+                return Err(io(format!("{} is already installed", dest.display())));
+            }
+            fs::rename(&top, &dest)?;
+            Ok(dest)
+        }).await.map_err(io)?
+    };
     let _ = fs::remove_dir_all(&staging);
     let _ = fs::remove_file(&archive_path);
     let dest = result?;
@@ -402,6 +420,43 @@ mod tests {
         assert!(!valid_repo("a/b/c"));
         assert!(!valid_repo("a/.."));
         assert!(!valid_repo("a/b?x=1"));
+    }
+
+    #[test]
+    fn zips_count_as_builds_and_other_files_dont() {
+        let rels = vec![release("release-pack-1", false, vec![
+            asset("Mythix-Neutron-10.17-4.zip"),
+            asset("Mythix-Neutron-11.19-4.zip"),
+            asset("README.md"),
+        ])];
+        let b = builds_from_releases(rels, &HashMap::new(), &HashMap::new());
+        assert_eq!(b.iter().map(|b| b.build_name.as_str()).collect::<Vec<_>>(),
+                   vec!["Mythix-Neutron-10.17-4", "Mythix-Neutron-11.19-4"]);
+        assert!(b[0].checksum_url.is_none());
+    }
+
+    #[test]
+    fn unpacks_a_zip_with_its_exec_bits() {
+        use std::io::Write as _;
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempfile::tempdir().unwrap();
+        let zpath = tmp.path().join("Mythix-Neutron-1.0-1.zip");
+        {
+            let mut w = zip::ZipWriter::new(fs::File::create(&zpath).unwrap());
+            let opts = zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Stored)
+                .unix_permissions(0o755);
+            w.add_directory("Mythix-Neutron-1.0-1/", opts).unwrap();
+            w.start_file("Mythix-Neutron-1.0-1/neutron", opts).unwrap();
+            w.write_all(b"#!/bin/sh\n").unwrap();
+            w.finish().unwrap();
+        }
+        let staging = tmp.path().join("staging");
+        fs::create_dir(&staging).unwrap();
+        unpack(&zpath, &staging, "Mythix-Neutron-1.0-1.zip").unwrap();
+        let top = single_top_dir(&staging).unwrap();
+        let mode = fs::metadata(top.join("neutron")).unwrap().permissions().mode();
+        assert_eq!(mode & 0o111, 0o111);
     }
 
     #[test]

@@ -144,23 +144,24 @@ export default function SteamImportView({ toast, onRefreshLibrary }) {
         <span className="content-header__title">Import Games</span>
         <span className="content-header__count">{games.length} games</span>
         <div className="content-header__spacer" />
-        <div style={{ position:"relative" }}>
+        <div style={{ position:"relative", flex:"1 1 120px", maxWidth:200, minWidth:120 }}>
           <span style={{ position:"absolute", left:9, top:"50%", transform:"translateY(-50%)",
             color:"var(--text-3)", fontSize:13, pointerEvents:"none" }}>⌕</span>
-          <input className="form-input" style={{ paddingLeft:26, width:200 }}
+          <input className="form-input" style={{ paddingLeft:26, width:"100%" }}
             placeholder="Search…" value={search}
             onChange={(e) => setSearch(e.target.value)} />
         </div>
         <button className="btn btn--primary btn--sm" onClick={() => setShowCustom(true)}
           title="Add a game from any folder — build a loader profile for a Steam game, or import a non-Steam game">
-          ＋ From folder
+          ＋ Folder
         </button>
         <button className="btn btn--secondary btn--sm" onClick={() => setShowHeroic(true)}
           title="Add games installed through Heroic: GOG, Epic and Amazon">
-          ＋ From Heroic
+          ＋ Heroic
         </button>
-        <button className="btn btn--secondary btn--sm" onClick={scan} disabled={loading}>
-          {loading ? "Scanning…" : "↻ Rescan"}
+        <button className="btn btn--secondary btn--sm" onClick={scan} disabled={loading}
+          title="Rescan your Steam libraries" aria-label="Rescan">
+          {loading ? "…" : "↻"}
         </button>
       </div>
 
