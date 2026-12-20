@@ -122,6 +122,16 @@ pub fn launch_game(game_id: String, app: AppHandle) -> Result<LaunchResult, Stri
     llog!("[mythix] Launching: {}", game.name);
     llog!("[mythix] Exe: {}", game.exe_path.display());
 
+    let mut game = game.clone();
+    game_library::apply_pin(&mut game).map_err(|e| {
+        llog!("[mythix] PINNED BUILD MISSING: {}", e);
+        e.to_string()
+    })?;
+    if let Some(pin) = &game.config.pinned_build {
+        llog!("[mythix] Pinned build: {}", pin);
+    }
+    let game = &game;
+
     validate_config(game).map_err(|e| {
         llog!("[mythix] VALIDATION FAILED: {}", e);
         e.to_string()
@@ -293,8 +303,10 @@ fn collect_tree(pid: u32) -> Vec<u32> {
 #[tauri::command]
 pub fn dry_run_launch(game_id: String) -> Result<LaunchEnv, String> {
     let lib = game_library::load_library().map_err(|e| e.to_string())?;
-    let game = lib.games.iter().find(|g| g.id == game_id)
-        .ok_or_else(|| format!("Game not found: {game_id}"))?;
+    let mut game = lib.games.iter().find(|g| g.id == game_id)
+        .ok_or_else(|| format!("Game not found: {game_id}"))?.clone();
+    game_library::apply_pin(&mut game).map_err(|e| e.to_string())?;
+    let game = &game;
     let proton_path = game.config.proton_path.as_ref()
         .ok_or_else(|| "No Proton/Wine path configured".to_string())?;
     let tool = CompatTool {
@@ -409,6 +421,7 @@ pub async fn import_steam_game(
             prefix_type: game_library::PrefixType::Proton,
             use_runtime: None,
             runtime_variant: None,
+            pinned_build: None,
         };
 
         let game = Game {
@@ -510,6 +523,7 @@ pub async fn import_custom_game(
             prefix_type: game_library::PrefixType::Proton,
             use_runtime: None,
             runtime_variant: None,
+            pinned_build: None,
         };
 
         let mut lib = game_library::load_library().map_err(|e| e.to_string())?;
@@ -729,6 +743,7 @@ fn apply_loader_profile(
             prefix_type: game_library::PrefixType::Proton,
             use_runtime: None,
             runtime_variant: None,
+            pinned_build: None,
         },
         added_at: format!("unix:{}", std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -794,6 +809,26 @@ pub fn clear_cover(game_id: String) -> Result<(), String> {
 }
 
 // ── Global settings ─────────────────────────────────────────────────────────
+
+#[tauri::command]
+pub async fn list_neutron_builds() -> Result<Vec<crate::neutron_dl::NeutronBuild>, String> {
+    crate::neutron_dl::list_builds().await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn install_neutron_build(
+    build: crate::neutron_dl::NeutronBuild,
+    app: AppHandle,
+) -> Result<String, String> {
+    crate::neutron_dl::install_build(build, app).await
+        .map(|p| p.to_string_lossy().into_owned())
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn neutron_install_dir() -> String {
+    crate::neutron_dl::install_dir().to_string_lossy().into_owned()
+}
 
 #[tauri::command]
 pub fn get_settings() -> crate::settings::GlobalSettings {

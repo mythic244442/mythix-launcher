@@ -79,6 +79,12 @@ pub struct GameConfig {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runtime_variant: Option<String>,
 
+    /// Compatibility tool folder name this game is pinned to, e.g.
+    /// "Mythix-Neutron-10.17-1". When set, the launcher finds the tool by
+    /// this name wherever it's installed and refuses to launch with another
+    /// build if it's missing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pinned_build: Option<String>,
 }
 
 impl Default for GameConfig {
@@ -95,6 +101,7 @@ impl Default for GameConfig {
             prefix_type: PrefixType::Proton,
             use_runtime: None,
             runtime_variant: None,
+            pinned_build: None,
         }
     }
 }
@@ -287,6 +294,25 @@ pub fn neutron_script(dir: &Path) -> Option<PathBuf> {
 }
 
 /// Check a game's config for obvious errors before attempting a launch.
+/// Find the tool a pinned game must launch with.
+pub fn resolve_pin<'a>(pin: &str, tools: &'a [CompatTool]) -> Result<&'a CompatTool, LauncherError> {
+    tools.iter().find(|t| t.name == pin).ok_or_else(|| LauncherError::InvalidConfig(format!(
+        "This game is pinned to {pin}, which isn't installed. \
+         Download it in Compat Tools → Neutron downloads, or unpin it in the game's config."
+    )))
+}
+
+/// Point a pinned game's proton_path at its pinned build.
+pub fn apply_pin(game: &mut Game) -> Result<(), LauncherError> {
+    let Some(pin) = game.config.pinned_build.clone().filter(|p| !p.trim().is_empty()) else {
+        return Ok(());
+    };
+    let tools = scan_compat_tools();
+    let tool = resolve_pin(&pin, &tools)?;
+    game.config.proton_path = Some(tool.path.clone());
+    Ok(())
+}
+
 pub fn validate_config(game: &Game) -> Result<(), LauncherError> {
     if !game.exe_path.is_file() {
         return Err(LauncherError::InvalidConfig(format!(
@@ -466,5 +492,34 @@ fn detect_tool_kind(path: &Path, name: &str) -> &'static str {
         "wine"
     } else {
         "unknown"
+    }
+}
+
+#[cfg(test)]
+mod pin_tests {
+    use super::*;
+
+    fn tool(name: &str) -> CompatTool {
+        CompatTool { name: name.into(), path: PathBuf::from(format!("/t/{name}")), kind: "neutron".into() }
+    }
+
+    #[test]
+    fn a_pin_finds_its_build_by_name() {
+        let tools = vec![tool("Mythix-Neutron-11.19-4"), tool("Mythix-Neutron-10.17-1")];
+        let t = resolve_pin("Mythix-Neutron-10.17-1", &tools).unwrap();
+        assert_eq!(t.path, PathBuf::from("/t/Mythix-Neutron-10.17-1"));
+    }
+
+    #[test]
+    fn a_missing_pinned_build_names_itself() {
+        let tools = vec![tool("Mythix-Neutron-11.19-4")];
+        let err = resolve_pin("Mythix-Neutron-10.17-1", &tools).unwrap_err().to_string();
+        assert!(err.contains("Mythix-Neutron-10.17-1"));
+    }
+
+    #[test]
+    fn old_configs_load_without_a_pin() {
+        let c: GameConfig = serde_json::from_str(r#"{"prefix_path":null,"proton_path":null,"store":"","game_id":"x","env_overrides":{},"launch_args":[],"proton_verb":"run"}"#).unwrap();
+        assert_eq!(c.pinned_build, None);
     }
 }

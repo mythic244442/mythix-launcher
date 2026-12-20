@@ -52,6 +52,14 @@ export default function ConfigPanel({ game, onSave, onClose, onRemove, onLaunch,
   if (!game || !cfg) return null;
 
   function patch(key, value) { setCfg((prev) => ({ ...prev, [key]: value })); }
+  // Changing the tool moves a pin along with it (or drops it for an unknown path).
+  function setTool(path) {
+    patch("proton_path", path);
+    if (cfg.pinned_build) {
+      const t = compatTools.find((t) => t.path === path);
+      patch("pinned_build", t ? t.name : null);
+    }
+  }
 
   async function handleSave() {
     setSaving(true);
@@ -221,23 +229,42 @@ export default function ConfigPanel({ game, onSave, onClose, onRemove, onLaunch,
               <label className="form-label">wine / proton / neutron path</label>
               <div className="form-path-row">
                 <input className="form-input form-input--mono" value={cfg.proton_path ?? ""}
-                  onChange={(e) => patch("proton_path", e.target.value || null)}
+                  onChange={(e) => setTool(e.target.value || null)}
                   placeholder="Select or paste path…" spellCheck={false} />
                 <button className="btn btn--secondary btn--sm"
-                  onClick={async () => { const d = await pickDirectory(); if (d) patch("proton_path", d); }}>
+                  onClick={async () => { const d = await pickDirectory(); if (d) setTool(d); }}>
                   Browse
                 </button>
               </div>
               {compatTools.length > 0 && (
                 <select className="form-select" style={{ marginTop:6 }}
                   value={cfg.proton_path ?? ""}
-                  onChange={(e) => patch("proton_path", e.target.value || null)}>
+                  onChange={(e) => setTool(e.target.value || null)}>
                   <option value="">— pick from detected tools —</option>
                   {compatTools.map((t) => (
                     <option key={t.path} value={t.path}>[{t.kind}] {t.name}</option>
                   ))}
                 </select>
               )}
+              {(() => {
+                const current = compatTools.find((t) => t.path === cfg.proton_path);
+                const pin = cfg.pinned_build || null;
+                const pinMissing = pin && compatTools.length > 0 && !compatTools.some((t) => t.name === pin);
+                return (
+                  <>
+                    <label className="form-label" style={{ display:"flex", alignItems:"center", gap:8, marginTop:8, cursor: current || pin ? "pointer" : "default" }}>
+                      <input type="checkbox" checked={!!pin} disabled={!current && !pin}
+                        onChange={(e) => patch("pinned_build", e.target.checked && current ? current.name : null)} />
+                      {pin ? `Pinned to ${pin}` : "Pin this game to the selected build"}
+                    </label>
+                    {pinMissing
+                      ? <p className="form-hint" style={{ color:"var(--coral)" }}>
+                          {pin} isn't installed, so this game won't launch. Download it in Compat Tools → Neutron downloads, or unpin it.
+                        </p>
+                      : <p className="form-hint">A pinned game always launches with that build, wherever it's installed.</p>}
+                  </>
+                );
+              })()}
             </div>
             <div className="form-group">
               <label className="form-label">Launch Verb</label>
