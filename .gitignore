@@ -35,3 +35,6 @@ mythix-app_image-*/
 # Python bytecode (loader tests)
 __pycache__/
 *.pyc
+
+# Loader stubs are built from loader/src (npm run build:loader)
+loader/*.exe
