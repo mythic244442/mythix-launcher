@@ -123,6 +123,12 @@ pub struct Game {
     pub added_at: String,
     /// Total playtime in seconds.
     pub playtime_secs: u64,
+    /// Unix seconds when the game last exited after a session.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_played: Option<u64>,
+    /// User collections this game belongs to, e.g. "Racing", "Co-op".
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub collections: Vec<String>,
     /// Optional free-form notes.
     pub notes: String,
 }
@@ -213,6 +219,8 @@ pub fn add_game(name: String, exe_path: PathBuf) -> Result<Game, LauncherError> 
         config,
         added_at: chrono_now(),
         playtime_secs: 0,
+        last_played: None,
+        collections: Vec::new(),
         notes: String::new(),
     };
 
@@ -267,7 +275,35 @@ pub fn record_playtime(game_id: &str, secs: u64) -> Result<(), LauncherError> {
         .find(|g| g.id == game_id)
         .ok_or_else(|| LauncherError::NotFound(game_id.to_string()))?;
     game.playtime_secs += secs;
+    game.last_played = Some(unix_now());
     save_library(&lib)
+}
+
+/// Replace a game's collections, trimmed, de-duplicated and in the order given.
+pub fn set_collections(game_id: &str, collections: Vec<String>) -> Result<Game, LauncherError> {
+    let mut lib = load_library()?;
+    let game = lib.games.iter_mut().find(|g| g.id == game_id)
+        .ok_or_else(|| LauncherError::NotFound(game_id.to_string()))?;
+    game.collections = clean_collections(collections);
+    let out = game.clone();
+    save_library(&lib)?;
+    Ok(out)
+}
+
+pub fn clean_collections(collections: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for c in collections {
+        let c = c.trim().to_string();
+        if !c.is_empty() && !out.iter().any(|o| o.eq_ignore_ascii_case(&c)) {
+            out.push(c);
+        }
+    }
+    out
+}
+
+fn unix_now() -> u64 {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs()
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -515,6 +551,12 @@ mod pin_tests {
         let tools = vec![tool("Mythix-Neutron-11.19-4")];
         let err = resolve_pin("Mythix-Neutron-10.17-1", &tools).unwrap_err().to_string();
         assert!(err.contains("Mythix-Neutron-10.17-1"));
+    }
+
+    #[test]
+    fn collections_are_trimmed_and_deduplicated() {
+        let c = clean_collections(vec![" Racing ".into(), "racing".into(), "".into(), "Co-op".into()]);
+        assert_eq!(c, vec!["Racing".to_string(), "Co-op".to_string()]);
     }
 
     #[test]

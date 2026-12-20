@@ -1,5 +1,34 @@
 # Changelog
 
+## 2.0.0 — unreleased
+
+### Releases you can download
+
+- Every tagged version builds an **AppImage** and a **.deb** on GitHub.
+- The loader stubs are built from source; no prebuilt .exe files in the repo.
+- CI builds the frontend and runs the Rust and loader tests on every push.
+
+### Neutron builds, built in
+
+- **Compat Tools → Neutron downloads** lists the Mythix Neutron builds published
+  on Mythix Build's GitHub releases and installs one in a click, checking its
+  SHA256 when the release has one.
+- **Pin a game to a build**: a pinned game always launches with that build,
+  wherever it's installed. If the build is missing, the config panel and the
+  launch error say which one and where to get it.
+
+### Library
+
+- Sort the library by name, recently played, most played or recently added.
+- **Collections**: tag games (Racing, Co-op, Backlog…) in their config and
+  filter the library by collection.
+- Play sessions now record when a game was last played.
+
+### Docs
+
+- README links point at the right repos, the duplicated controller table is
+  gone, and there's a Download section. New CONTRIBUTING and bug report template.
+
 ## 1.1.5 — 2026-12-08
 
 ### Loader wording

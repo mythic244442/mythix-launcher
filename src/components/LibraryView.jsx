@@ -6,6 +6,26 @@ import AddGameModal from "./AddGameModal.jsx";
 import { api } from "../tauri.js";
 import { useCoverUrl } from "../hooks/useCoverUrl.js";
 
+const SORTS = [
+  ["name", "Name"],
+  ["recent", "Recently played"],
+  ["playtime", "Most played"],
+  ["added", "Recently added"],
+];
+
+const addedSecs = (g) => Number(String(g.added_at || "").replace(/^unix:/, "")) || 0;
+
+function sortGames(list, by) {
+  const out = [...list];
+  const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+  switch (by) {
+    case "recent":   return out.sort((a, b) => (b.last_played || 0) - (a.last_played || 0) || byName(a, b));
+    case "playtime": return out.sort((a, b) => (b.playtime_secs || 0) - (a.playtime_secs || 0) || byName(a, b));
+    case "added":    return out.sort((a, b) => addedSecs(b) - addedSecs(a) || byName(a, b));
+    default:         return out.sort(byName);
+  }
+}
+
 function formatPlaytime(secs) {
   if (!secs) return null;
   const h = Math.floor(secs / 3600);
@@ -227,20 +247,38 @@ export default function LibraryView({
     api.getSettings().then((s) => api.saveSettings({ ...s, libraryView: mode })).catch(() => {});
   }
 
+  const [sortBy, setSortBy] = useState(() => localStorage.getItem("mythix.sortBy") || "name");
+  const [collection, setCollection] = useState("");
+  function changeSort(v) { setSortBy(v); localStorage.setItem("mythix.sortBy", v); }
+
+  const allCollections = useMemo(() => {
+    const set = new Map();
+    for (const g of games) for (const c of g.collections || []) set.set(c.toLowerCase(), c);
+    return [...set.values()].sort((a, b) => a.localeCompare(b));
+  }, [games]);
+
   const filtered = useMemo(() => {
-    if (!search.trim()) return games;
-    const q = search.toLowerCase();
-    return games.filter(
-      (g) =>
-        g.name.toLowerCase().includes(q) ||
-        g.config.game_id.toLowerCase().includes(q) ||
-        g.config.store.toLowerCase().includes(q)
-    );
-  }, [games, search]);
+    let list = games;
+    if (collection) {
+      const c = collection.toLowerCase();
+      list = list.filter((g) => (g.collections || []).some((x) => x.toLowerCase() === c));
+    }
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      list = list.filter(
+        (g) =>
+          g.name.toLowerCase().includes(q) ||
+          g.config.game_id.toLowerCase().includes(q) ||
+          g.config.store.toLowerCase().includes(q) ||
+          (g.collections || []).some((x) => x.toLowerCase().includes(q))
+      );
+    }
+    return sortGames(list, sortBy);
+  }, [games, search, collection, sortBy]);
 
   const spotlightGame = useMemo(() => {
     if (!maximized || games.length === 0) return null;
-    return [...games].sort((a, b) => (b.playtime_secs || 0) - (a.playtime_secs || 0))[0];
+    return sortGames(games, games.some((g) => g.last_played) ? "recent" : "playtime")[0];
   }, [maximized, games]);
 
 
@@ -343,6 +381,17 @@ export default function LibraryView({
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
+            {allCollections.length > 0 && (
+              <select className="form-select" style={{ width: 150 }} value={collection}
+                onChange={(e) => setCollection(e.target.value)} title="Collection">
+                <option value="">All games</option>
+                {allCollections.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            )}
+            <select className="form-select" style={{ width: 150 }} value={sortBy}
+              onChange={(e) => changeSort(e.target.value)} title="Sort">
+              {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
             <button
               className="btn btn--primary btn--sm"
               onClick={() => setShowAdd(true)}

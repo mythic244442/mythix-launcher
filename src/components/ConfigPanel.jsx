@@ -29,6 +29,7 @@ export default function ConfigPanel({ game, onSave, onClose, onRemove, onLaunch,
   const [metaName, setMetaName] = useState("");
   const [metaExe, setMetaExe]   = useState("");
   const [metaNotes, setMetaNotes] = useState("");
+  const [collText, setCollText] = useState("");
   // Raw text for the launch-args box. Re-deriving it from the parsed array on
   // every keystroke ate the space you just typed, so multi-arg strings were
   // impossible to enter (with a keyboard or the controller one).
@@ -41,6 +42,7 @@ export default function ConfigPanel({ game, onSave, onClose, onRemove, onLaunch,
     setMetaName(game.name || "");
     setMetaExe(game.exe_path || "");
     setMetaNotes(game.notes || "");
+    setCollText((game.collections ?? []).join(", "));
     setArgsText((game.config?.launch_args ?? []).join(" "));
     setWrapText((game.config?.wrappers ?? []).join(" "));
     setDryRun(null); setShowDryRun(false);
@@ -69,12 +71,14 @@ export default function ConfigPanel({ game, onSave, onClose, onRemove, onLaunch,
         exePath: metaExe,
         notes: metaNotes
       });
+      const saved = await api.setGameCollections(game.id, collText.split(","));
       await onSave(game.id, cfg);
       onMetaUpdate?.({
         ...game,
         name: metaName,
         exe_path: metaExe,
         notes: metaNotes,
+        collections: saved?.collections ?? [],
         config: cfg
       });
     } catch(e) {
@@ -214,6 +218,12 @@ export default function ConfigPanel({ game, onSave, onClose, onRemove, onLaunch,
                   Browse
                 </button>
               </div>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Collections</label>
+              <input className="form-input" value={collText} onChange={(e) => setCollText(e.target.value)}
+                placeholder="Racing, Co-op, Backlog…" spellCheck={false} />
+              <p className="form-hint">Comma-separated. Filter the library by collection from the top bar.</p>
             </div>
             <div className="form-group">
               <label className="form-label">Notes</label>

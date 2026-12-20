@@ -23,6 +23,7 @@ export const api = {
     notes,
     exePath, exe_path: exePath
   }),
+  setGameCollections:(gameId, collections)          => generateInvoke("set_game_collections", { gameId, collections }),
   getCompatTools:    ()                              => generateInvoke("get_compat_tools"),
   getRuntimeStatus:  ()                              => generateInvoke("get_runtime_status"),
   installRuntime:    (variant)                       => generateInvoke("install_runtime_cmd", { variant }),

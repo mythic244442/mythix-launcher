@@ -50,6 +50,11 @@ pub fn update_game_meta(
 }
 
 #[tauri::command]
+pub fn set_game_collections(game_id: String, collections: Vec<String>) -> Result<Game, String> {
+    game_library::set_collections(&game_id, collections).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub fn get_compat_tools() -> Vec<CompatTool> {
     scan_compat_tools()
 }
@@ -434,6 +439,8 @@ pub async fn import_steam_game(
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap_or_default().as_secs()),
             playtime_secs: 0,
+            last_played: None,
+            collections: Vec::new(),
             notes: String::new(),
         };
 
@@ -537,6 +544,8 @@ pub async fn import_custom_game(
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap_or_default().as_secs()),
             playtime_secs: 0,
+            last_played: None,
+            collections: Vec::new(),
             notes: String::new(),
         };
 
@@ -749,6 +758,8 @@ fn apply_loader_profile(
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default().as_secs()),
         playtime_secs: 0,
+        last_played: None,
+        collections: Vec::new(),
         notes: format!("Loader profile: {}\nLaunches: {}", plan.profile_dir, plan.exe),
     };
     lib.games.push(game.clone());
@@ -1007,6 +1018,8 @@ mod tests {
             },
             added_at: "unix:0".into(),
             playtime_secs: 42,
+            last_played: None,
+            collections: Vec::new(),
             notes: "my notes".into(),
         }
     }

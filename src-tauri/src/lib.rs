@@ -28,7 +28,7 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
-            get_games, add_game, remove_game, update_game_config, update_game_meta,
+            get_games, add_game, remove_game, update_game_config, update_game_meta, set_game_collections,
             get_compat_tools,
             get_runtime_status, install_runtime_cmd, check_runtime_update, neutron_diag,
             list_neutron_builds, install_neutron_build, neutron_install_dir,
