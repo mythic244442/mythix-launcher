@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useRuntime, DEFAULT_VARIANT } from "../hooks/useRuntime.js";
 import RuntimeStatusBadge from "./RuntimeStatusBadge.jsx";
 import { api } from "../tauri.js";
+import { getVersion } from "@tauri-apps/api/app";
 import { useControllerState } from "../hooks/useGamepad.js";
 
 const VERB_OPTIONS = [
@@ -17,6 +18,8 @@ export default function SettingsView() {
   const [settings, setSettings]   = useState(null);
   const [dirty, setDirty]         = useState(false);
   const [saveMsg, setSaveMsg]     = useState(null);
+  const [version, setVersion]     = useState("");
+  useEffect(() => { getVersion().then(setVersion).catch(() => {}); }, []);
 
   useEffect(() => {
     api.getSettings().then((s) => setSettings(s)).catch(() => {});
@@ -44,6 +47,8 @@ export default function SettingsView() {
     <div className="content" style={{ overflow:"hidden", display:"flex", flexDirection:"column" }}>
       <div className="content-header">
         <span className="content-header__title">Settings</span>
+        <div className="content-header__spacer" />
+        {version && <span className="content-header__count" title="Mythix Launcher version">v{version}</span>}
       </div>
       <div style={{ flex:1, overflowY:"auto", padding:"20px 24px", maxWidth:640 }}>
 

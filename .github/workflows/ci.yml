@@ -46,3 +46,47 @@ jobs:
 
       - name: Loader tests
         run: python3 -m unittest discover -s loader/tests -v
+
+  # On release branches, build the real AppImage and .deb (signed, like a
+  # release) and keep them as workflow artifacts, so they can be tried
+  # before anything is tagged.
+  bundle:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/')
+    needs: test
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev \
+            libayatana-appindicator3-dev gcc-mingw-w64-x86-64 gcc-mingw-w64-i686 xdg-utils
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Build AppImage and .deb
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx tauri build --bundles appimage,deb --config '{"bundle":{"createUpdaterArtifacts":true}}'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mythix-${{ github.sha }}
+          retention-days: 7
+          path: |
+            src-tauri/target/release/bundle/appimage/*.AppImage
+            src-tauri/target/release/bundle/appimage/*.AppImage.sig
+            src-tauri/target/release/bundle/deb/*.deb

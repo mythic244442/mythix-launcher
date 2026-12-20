@@ -14,7 +14,7 @@
 
 - **Compat Tools → Neutron downloads** lists the Mythix Neutron builds published
   on Mythix Build's GitHub releases and installs one in a click, checking its
-  SHA256 when the release has one.
+  SHA256 when the release has one. Builds can be .zip or .tar.xz/.gz/.zst.
 - **Pin a game to a build**: a pinned game always launches with that build,
   wherever it's installed. If the build is missing, the config panel and the
   launch error say which one and where to get it.
@@ -28,6 +28,12 @@
 - **Import from Heroic**: add the Windows games you installed through Heroic
   (GOG, Epic, Amazon) with their exe found for you. A Proton-style Heroic
   prefix is kept, so saves and settings come along. Native and Flatpak Heroic.
+
+### Fixes
+
+- Page headers wrap onto a second row in narrow windows, so the import
+  page's Rescan button is no longer cut off.
+- Settings shows the launcher's version, for bug reports.
 
 ### Docs
 

@@ -34,6 +34,16 @@ jobs:
 
       - run: npm ci
 
+      # The draft release's notes are this version's CHANGELOG section.
+      - name: Release notes
+        id: notes
+        run: |
+          {
+            echo 'body<<MYTHIX_NOTES_EOF'
+            awk '/^## /{n++; if (n==1) next} n==1' CHANGELOG.md
+            echo 'MYTHIX_NOTES_EOF'
+          } >> "$GITHUB_OUTPUT"
+
       - name: Build and upload to a draft release
         uses: tauri-apps/tauri-action@v0
         env:
@@ -43,7 +53,7 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: Mythix Launcher ${{ github.ref_name }}
-          releaseBody: See CHANGELOG.md for what's new.
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: true
           prerelease: false
           # Signed updater artifacts only here, so local `tauri build` needs no key.

@@ -229,7 +229,7 @@ pub async fn install_runtime(
         .map_err(|e| LauncherError::Io(e.to_string()))?;
 
     let client = Client::builder()
-        .user_agent("mythix-launcher/0.1")
+        .user_agent(concat!("mythix-launcher/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|e| LauncherError::Io(e.to_string()))?;
 
@@ -419,7 +419,7 @@ pub async fn check_for_update(variant: RuntimeVariant) -> RuntimeStatus {
         return RuntimeStatus::NotInstalled;
     }
 
-    let client = match Client::builder().user_agent("mythix-launcher/0.1").build() {
+    let client = match Client::builder().user_agent(concat!("mythix-launcher/", env!("CARGO_PKG_VERSION"))).build() {
         Ok(c) => c,
         Err(_) => return RuntimeStatus::Installed { build_id: current_build_id(variant) },
     };
