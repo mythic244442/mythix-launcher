@@ -1,10 +1,12 @@
 pub mod commands;
 pub mod error;
 pub mod game_library;
+pub mod heroic;
 pub mod gamepad;
 pub mod input_config;
 pub mod launcher;
 pub mod loader;
+pub mod neutron_dl;
 pub mod paths;
 pub mod runtime;
 pub mod runtime_bridge;
@@ -26,13 +28,16 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
-            get_games, add_game, remove_game, update_game_config, update_game_meta,
+            get_games, add_game, remove_game, update_game_config, update_game_meta, set_game_collections,
             get_compat_tools,
             get_runtime_status, install_runtime_cmd, check_runtime_update, neutron_diag,
+            list_neutron_builds, install_neutron_build, neutron_install_dir,
             launch_game, kill_game, dry_run_launch,
             setup_prefix,
             scan_steam, import_steam_game, import_custom_game, find_exe,
+            scan_heroic, import_heroic_game,
             preview_loader_import, import_loader_game,
             locate_saves, open_saves_folder,
             fetch_cover, import_cover, clear_cover,

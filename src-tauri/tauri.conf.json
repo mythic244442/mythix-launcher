@@ -44,8 +44,14 @@
   "plugins": {
     "shell": {
       "open": true
+    },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNBNTVCRjE5QzgwRTUzRDUKUldUVlV3N0lHYjlWT2hnT3hrbE53UkkwVHhUeEY4NzZTZ0hFREhpTXJ6bHpzY3RnQWZDcDBFc2kK",
+      "endpoints": [
+        "https://github.com/mythic244442/mythix-launcher/releases/latest/download/latest.json"
+      ]
     }
   },
   "productName": "mythix",
-  "version": "1.1.5"
+  "version": "2.0.0"
 }

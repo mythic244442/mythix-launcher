@@ -451,8 +451,10 @@ html, body, #root {
 .content-header {
   padding: 24px 12px 24px;
   display: flex;
+  flex-wrap: wrap;          /* narrow windows: controls drop to a second row instead of being cut off */
   align-items: center;
   gap: 12px;
+  row-gap: 8px;
   border-bottom: 2px solid var(--border);
   flex-shrink: 0;
 }

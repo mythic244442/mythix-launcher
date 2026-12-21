@@ -28,6 +28,10 @@ pub struct GlobalSettings {
 
     #[serde(default)]
     pub custom_tools_dir: String,
+
+    /// GitHub "owner/repo" whose releases hold Neutron builds.
+    #[serde(default = "default_neutron_repo")]
+    pub neutron_repo: String,
 }
 
 fn default_prefix_root() -> String {
@@ -40,6 +44,7 @@ fn default_proton_path() -> String { String::new() }
 fn default_proton_verb() -> String { "waitforexitandrun".into() }
 fn default_library_view() -> String { "grid".into() }
 fn default_true() -> bool { true }
+fn default_neutron_repo() -> String { crate::neutron_dl::DEFAULT_REPO.into() }
 
 impl Default for GlobalSettings {
     fn default() -> Self {
@@ -52,6 +57,7 @@ impl Default for GlobalSettings {
             auto_setup_prefix: true,
             global_env: HashMap::new(),
             custom_tools_dir: String::new(),
+            neutron_repo: default_neutron_repo(),
         }
     }
 }

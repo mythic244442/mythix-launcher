@@ -1,0 +1,35 @@
+name: Bug report
+description: A game won't launch, or the launcher misbehaves
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Launcher version
+      description: Shown in Settings, e.g. 2.0.0
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game and compatibility tool
+      description: e.g. Cyberpunk 2077 on Mythix-Neutron-11.19-4
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected, and what you saw instead
+    validations:
+      required: true
+  - type: textarea
+    id: diag
+    attributes:
+      label: Neutron diag
+      description: Compat Tools → Run diag → Copy raw, then paste here
+      render: text
+  - type: textarea
+    id: log
+    attributes:
+      label: Launch log
+      description: The end of /tmp/mythix_launch.log
+      render: text

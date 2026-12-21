@@ -29,6 +29,7 @@ export default function ConfigPanel({ game, onSave, onClose, onRemove, onLaunch,
   const [metaName, setMetaName] = useState("");
   const [metaExe, setMetaExe]   = useState("");
   const [metaNotes, setMetaNotes] = useState("");
+  const [collText, setCollText] = useState("");
   // Raw text for the launch-args box. Re-deriving it from the parsed array on
   // every keystroke ate the space you just typed, so multi-arg strings were
   // impossible to enter (with a keyboard or the controller one).
@@ -41,6 +42,7 @@ export default function ConfigPanel({ game, onSave, onClose, onRemove, onLaunch,
     setMetaName(game.name || "");
     setMetaExe(game.exe_path || "");
     setMetaNotes(game.notes || "");
+    setCollText((game.collections ?? []).join(", "));
     setArgsText((game.config?.launch_args ?? []).join(" "));
     setWrapText((game.config?.wrappers ?? []).join(" "));
     setDryRun(null); setShowDryRun(false);
@@ -52,6 +54,14 @@ export default function ConfigPanel({ game, onSave, onClose, onRemove, onLaunch,
   if (!game || !cfg) return null;
 
   function patch(key, value) { setCfg((prev) => ({ ...prev, [key]: value })); }
+  // Changing the tool moves a pin along with it (or drops it for an unknown path).
+  function setTool(path) {
+    patch("proton_path", path);
+    if (cfg.pinned_build) {
+      const t = compatTools.find((t) => t.path === path);
+      patch("pinned_build", t ? t.name : null);
+    }
+  }
 
   async function handleSave() {
     setSaving(true);
@@ -61,12 +71,14 @@ export default function ConfigPanel({ game, onSave, onClose, onRemove, onLaunch,
         exePath: metaExe,
         notes: metaNotes
       });
+      const saved = await api.setGameCollections(game.id, collText.split(","));
       await onSave(game.id, cfg);
       onMetaUpdate?.({
         ...game,
         name: metaName,
         exe_path: metaExe,
         notes: metaNotes,
+        collections: saved?.collections ?? [],
         config: cfg
       });
     } catch(e) {
@@ -208,6 +220,12 @@ export default function ConfigPanel({ game, onSave, onClose, onRemove, onLaunch,
               </div>
             </div>
             <div className="form-group">
+              <label className="form-label">Collections</label>
+              <input className="form-input" value={collText} onChange={(e) => setCollText(e.target.value)}
+                placeholder="Racing, Co-op, Backlog…" spellCheck={false} />
+              <p className="form-hint">Comma-separated. Filter the library by collection from the top bar.</p>
+            </div>
+            <div className="form-group">
               <label className="form-label">Notes</label>
               <textarea className="form-input" style={{ resize: "vertical", minHeight: 64, fontFamily: "var(--font-body)" }}
                 value={metaNotes} onChange={(e) => setMetaNotes(e.target.value)}
@@ -221,23 +239,42 @@ export default function ConfigPanel({ game, onSave, onClose, onRemove, onLaunch,
               <label className="form-label">wine / proton / neutron path</label>
               <div className="form-path-row">
                 <input className="form-input form-input--mono" value={cfg.proton_path ?? ""}
-                  onChange={(e) => patch("proton_path", e.target.value || null)}
+                  onChange={(e) => setTool(e.target.value || null)}
                   placeholder="Select or paste path…" spellCheck={false} />
                 <button className="btn btn--secondary btn--sm"
-                  onClick={async () => { const d = await pickDirectory(); if (d) patch("proton_path", d); }}>
+                  onClick={async () => { const d = await pickDirectory(); if (d) setTool(d); }}>
                   Browse
                 </button>
               </div>
               {compatTools.length > 0 && (
                 <select className="form-select" style={{ marginTop:6 }}
                   value={cfg.proton_path ?? ""}
-                  onChange={(e) => patch("proton_path", e.target.value || null)}>
+                  onChange={(e) => setTool(e.target.value || null)}>
                   <option value="">— pick from detected tools —</option>
                   {compatTools.map((t) => (
                     <option key={t.path} value={t.path}>[{t.kind}] {t.name}</option>
                   ))}
                 </select>
               )}
+              {(() => {
+                const current = compatTools.find((t) => t.path === cfg.proton_path);
+                const pin = cfg.pinned_build || null;
+                const pinMissing = pin && compatTools.length > 0 && !compatTools.some((t) => t.name === pin);
+                return (
+                  <>
+                    <label className="form-label" style={{ display:"flex", alignItems:"center", gap:8, marginTop:8, cursor: current || pin ? "pointer" : "default" }}>
+                      <input type="checkbox" checked={!!pin} disabled={!current && !pin}
+                        onChange={(e) => patch("pinned_build", e.target.checked && current ? current.name : null)} />
+                      {pin ? `Pinned to ${pin}` : "Pin this game to the selected build"}
+                    </label>
+                    {pinMissing
+                      ? <p className="form-hint" style={{ color:"var(--coral)" }}>
+                          {pin} isn't installed, so this game won't launch. Download it in Compat Tools → Neutron downloads, or unpin it.
+                        </p>
+                      : <p className="form-hint">A pinned game always launches with that build, wherever it's installed.</p>}
+                  </>
+                );
+              })()}
             </div>
             <div className="form-group">
               <label className="form-label">Launch Verb</label>

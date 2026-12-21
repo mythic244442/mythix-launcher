@@ -1,0 +1,63 @@
+name: Release
+
+# Push a tag like v2.0.0 to build the AppImage and .deb.
+# The release is created as a draft: nothing is public until it's published by hand.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System packages
+        timeout-minutes: 10
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev \
+            libayatana-appindicator3-dev gcc-mingw-w64-x86-64 gcc-mingw-w64-i686 xdg-utils
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      # The draft release's notes: RELEASE_NOTES.md when there is one,
+      # otherwise this version's CHANGELOG section.
+      - name: Release notes
+        id: notes
+        run: |
+          {
+            echo 'body<<MYTHIX_NOTES_EOF'
+            if [ -s RELEASE_NOTES.md ]; then cat RELEASE_NOTES.md
+            else awk '/^## /{n++; if (n==1) next} n==1' CHANGELOG.md; fi
+            echo 'MYTHIX_NOTES_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build and upload to a draft release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Mythix Launcher ${{ github.ref_name }}
+          releaseBody: ${{ steps.notes.outputs.body }}
+          releaseDraft: true
+          prerelease: false
+          # Signed updater artifacts only here, so local `tauri build` needs no key.
+          args: --bundles appimage,deb --config '{"bundle":{"createUpdaterArtifacts":true}}'

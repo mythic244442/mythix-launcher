@@ -4,6 +4,7 @@ import { api } from "../tauri.js";
 import { useRuntime, DEFAULT_VARIANT } from "../hooks/useRuntime.js";
 import RuntimeStatusBadge from "./RuntimeStatusBadge.jsx";
 import ToolDiagPanel from "./ToolDiagPanel.jsx";
+import NeutronDownloads from "./NeutronDownloads.jsx";
 
 const KIND_LABELS = {
   "neutron":            { label: "Neutron",            color: "var(--neutron)" },
@@ -50,6 +51,8 @@ export default function CompatToolsView() {
       </div>
 
       <div style={{flex:1,overflowY:"auto",padding:"20px 24px",display:"flex",flexDirection:"column",gap:24}}>
+
+        <NeutronDownloads onInstalled={reloadTools}/>
 
         {/* SLR section */}
         <div>
